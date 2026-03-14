@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split Bill Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #222222;
+      --border: #2e2e2e;
+      --border2: #3a3a3a;
+      --text: #f0ede8;
+      --muted: #7a7774;
+      --accent: #c8f04a;
+      --accent-dim: #1e2a0a;
+      --accent-text: #0f0f0f;
+      --danger: #ff5f57;
+      --warning: #ffbc42;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem 5rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 500px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-left: 48px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 0.75rem;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.1s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+
+    .label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      margin-bottom: 12px;
+    }
+
+    /* Bill Input */
+    .bill-input-wrap {
+      position: relative;
+    }
+
+    .currency {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      pointer-events: none;
+    }
+
+    .bill-input {
+      width: 100%;
+      padding: 14px 14px 14px 34px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      letter-spacing: -0.02em;
+    }
+
+    .bill-input:focus { border-color: var(--accent); }
+    .bill-input::placeholder { color: var(--muted); font-weight: 400; }
+
+    /* Tip */
+    .tip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .tip-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tip-btn:hover { border-color: var(--text); color: var(--text); }
+
+    .tip-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .custom-tip-wrap {
+      position: relative;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .custom-tip-wrap.show { display: block; }
+
+    .custom-tip-input {
+      width: 130px;
+      padding: 8px 30px 8px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .custom-tip-input:focus { border-color: var(--accent); }
+
+    .pct-sym {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Split Mode Toggle */
+    .mode-toggle {
+      display: flex;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border2);
+    }
+
+    /* People */
+    .people-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .person-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: fadeUp 0.2s ease both;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      letter-spacing: 0;
+    }
+
+    .person-name {
+      flex: 1;
+      padding: 9px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .person-name:focus { border-color: var(--border2); }
+
+    .pct-input-wrap {
+      position: relative;
+      width: 78px;
+      flex-shrink: 0;
+    }
+
+    .pct-input-wrap .pct-sym { pointer-events: none; }
+
+    .person-pct {
+      width: 100%;
+      padding: 9px 24px 9px 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .person-pct:focus { border-color: var(--accent); }
+
+    .remove-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+
+    .remove-btn:hover:not(:disabled) {
+      background: rgba(255,95,87,0.15);
+      color: var(--danger);
+      border-color: rgba(255,95,87,0.3);
+    }
+
+    .remove-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+    .add-person-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .add-person-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pct-warning {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--warning);
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: rgba(255,188,66,0.08);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,188,66,0.2);
+    }
+
+    /* Summary */
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .metric {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .metric-value {
+      font-size: 1.15rem;
+      font-weight: 600;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .metric.total { background: var(--accent-dim); border: 1px solid rgba(200,240,74,0.15); }
+    .metric.total .metric-value { color: var(--accent); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 0 1rem;
+    }
+
+    .split-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .split-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .split-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .split-name {
+      font-size: 0.85rem;
+      color: var(--text);
+      min-width: 55px;
+      flex-shrink: 0;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .split-amount {
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      min-width: 72px;
+      text-align: right;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 1.5rem 0;
+    }
+
+    /* Input number spinners hidden */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    @media (max-width: 400px) {
+      .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">💸</div>
+      <h1>Split Bill</h1>
+    </div>
+    <p class="subtitle">Divide fairly among friends</p>
+  </div>
+
+  <!-- Bill Details -->
+  <div class="card">
+    <p class="label">Bill Amount</p>
+    <div class="bill-input-wrap">
+      <span class="currency">₹</span>
+      <input class="bill-input" type="number" id="billAmount" placeholder="0.00" min="0" step="0.01" />
+    </div>
+    <div class="tip-row">
+      <span style="font-size:0.78rem;color:var(--muted);align-self:center;">Tip:</span>
+      <button class="tip-btn active" data-tip="0">No tip</button>
+      <button class="tip-btn" data-tip="5">5%</button>
+      <button class="tip-btn" data-tip="10">10%</button>
+      <button class="tip-btn" data-tip="15">15%</button>
+      <button class="tip-btn" data-tip="18">18%</button>
+      <button class="tip-btn" data-tip="custom">Custom</button>
+    </div>
+    <div class="custom-tip-wrap" id="customTipWrap">
+      <input class="custom-tip-input" type="number" id="customTip" placeholder="Enter %" min="0" max="100" />
+      <span class="pct-sym">%</span>
+    </div>
+  </div>
+
+  <!-- People -->
+  <div class="card">
+    <p class="label">People</p>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnEven" onclick="setMode('even')">Split evenly</button>
+      <button class="mode-btn" id="btnPct" onclick="setMode('percent')">By percentage</button>
+    </div>
+    <div class="people-list" id="peopleList"></div>
+    <button class="add-person-btn" onclick="addPerson()">+ Add person</button>
+    <p class="pct-warning" id="pctWarning"></p>
+  </div>
+
+  <!-- Summary -->
+  <div class="card">
+    <p class="label">Summary</p>
+    <div class="metrics">
+      <div class="metric">
+        <p class="metric-label">Subtotal</p>
+        <p class="metric-value" id="rSubtotal">₹0.00</p>
+      </div>
+      <div class="metric">
+        <p class="metric-label">Tip</p>
+        <p class="metric-value" id="rTip">₹0.00</p>
+      </div>
+      <div class="metric total">
+        <p class="metric-label">Total</p>
+        <p class="metric-value" id="rTotal">₹0.00</p>
+      </div>
+      <div class="metric">
+        <p class="metric-label">Per person (even)</p>
+        <p class="metric-value" id="rPer">₹0.00</p>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <p class="label" style="margin-bottom:12px;">Each person pays</p>
+    <div class="split-list" id="splitList">
+      <p class="empty-state">Add people above to see the split</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const AVATAR_COLORS = [
+    {bg:'#1a2e4a',color:'#60a5fa'},
+    {bg:'#0d2e1e',color:'#34d399'},
+    {bg:'#2e1f0a',color:'#fbbf24'},
+    {bg:'#2a1040',color:'#c084fc'},
+    {bg:'#2e0f0f',color:'#f87171'},
+    {bg:'#2a0f1c',color:'#f472b6'},
+    {bg:'#122e0a',color:'#86efac'},
+    {bg:'#2e1a08',color:'#fb923c'},
+  ];
+
+  const BAR_COLORS = ['#60a5fa','#34d399','#fbbf24','#c084fc','#f87171','#f472b6','#86efac','#fb923c'];
+
+  let mode = 'even';
+  let tipPct = 0;
+  let nextId = 3;
+  let people = [
+    {id:1, name:'You', pct:50},
+    {id:2, name:'Friend', pct:50},
+  ];
+
+  function fmt(n) { return '₹' + n.toFixed(2); }
+
+  function initials(name) {
+    return name.trim().split(/\s+/).map(w => w[0]||'').join('').toUpperCase().slice(0,2) || '?';
+  }
+
+  function redistrib() {
+    const each = parseFloat((100 / people.length).toFixed(1));
+    people.forEach((p, i) => {
+      p.pct = i === people.length - 1 ? parseFloat((100 - each * (people.length - 1)).toFixed(1)) : each;
+    });
+  }
+
+  function addPerson() {
+    people.push({id: nextId++, name: 'Person ' + people.length, pct: 0});
+    redistrib();
+    render();
+  }
+
+  function removePerson(id) {
+    if (people.length <= 1) return;
+    people = people.filter(p => p.id !== id);
+    redistrib();
+    render();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('btnEven').classList.toggle('active', m === 'even');
+    document.getElementById('btnPct').classList.toggle('active', m === 'percent');
+    render();
+  }
+
+  function totalPct() {
+    return parseFloat(people.reduce((s, p) => s + Number(p.pct), 0).toFixed(1));
+  }
+
+  function render() {
+    const list = document.getElementById('peopleList');
+    list.innerHTML = '';
+
+    people.forEach((p, i) => {
+      const c = AVATAR_COLORS[i % AVATAR_COLORS.length];
+      const row = document.createElement('div');
+      row.className = 'person-row';
+
+      const pctField = mode === 'percent' ? `
+        <div class="pct-input-wrap">
+          <input class="person-pct" type="number" min="0" max="100" step="0.1"
+            value="${p.pct}" data-id="${p.id}" onchange="updatePct(${p.id},this.value)" oninput="updatePct(${p.id},this.value)" />
+          <span class="pct-sym">%</span>
+        </div>` : '';
+
+      row.innerHTML = `
+        <div class="avatar" style="background:${c.bg};color:${c.color}">${initials(p.name)}</div>
+        <input class="person-name" type="text" value="${p.name}" placeholder="Name"
+          oninput="updateName(${p.id}, this.value)" />
+        ${pctField}
+        <button class="remove-btn" onclick="removePerson(${p.id})" ${people.length <= 1 ? 'disabled' : ''}>×</button>
+      `;
+      list.appendChild(row);
+    });
+
+    const warn = document.getElementById('pctWarning');
+    if (mode === 'percent') {
+      const t = totalPct();
+      if (Math.abs(t - 100) > 0.01) {
+        warn.style.display = 'block';
+        warn.textContent = `Percentages total ${t}% — must equal 100%`;
+      } else {
+        warn.style.display = 'none';
+      }
+    } else {
+      warn.style.display = 'none';
+    }
+
+    updateResults();
+  }
+
+  function updateName(id, val) {
+    const p = people.find(p => p.id === id);
+    if (p) p.name = val;
+    updateResults();
+  }
+
+  function updatePct(id, val) {
+    const p = people.find(p => p.id === id);
+    if (p) p.pct = parseFloat(val) || 0;
+    const warn = document.getElementById('pctWarning');
+    const t = totalPct();
+    if (Math.abs(t - 100) > 0.01) {
+      warn.style.display = 'block';
+      warn.textContent = `Percentages total ${t}% — must equal 100%`;
+    } else {
+      warn.style.display = 'none';
+    }
+    updateResults();
+  }
+
+  function updateResults() {
+    const bill = parseFloat(document.getElementById('billAmount').value) || 0;
+    const tip = bill * (tipPct / 100);
+    const total = bill + tip;
+    const n = people.length;
+
+    document.getElementById('rSubtotal').textContent = fmt(bill);
+    document.getElementById('rTip').textContent = fmt(tip);
+    document.getElementById('rTotal').textContent = fmt(total);
+    document.getElementById('rPer').textContent = fmt(n > 0 ? total / n : 0);
+
+    const splitList = document.getElementById('splitList');
+    const pctOk = Math.abs(totalPct() - 100) < 0.01;
+
+    if (n === 0) {
+      splitList.innerHTML = '<p class="empty-state">Add people above</p>';
+      return;
+    }
+    if (mode === 'percent' && !pctOk) {
+      splitList.innerHTML = '<p class="empty-state">Fix percentages to see the split</p>';
+      return;
+    }
+
+    const shares = mode === 'even'
+      ? people.map(() => total / n)
+      : people.map(p => total * (Number(p.pct) / 100));
+
+    const maxShare = Math.max(...shares, 0.01);
+    splitList.innerHTML = '';
+
+    people.forEach((p, i) => {
+      const share = shares[i];
+      const barW = Math.round((share / maxShare) * 100);
+      const c = AVATAR_COLORS[i % AVATAR_COLORS.length];
+      const barColor = BAR_COLORS[i % BAR_COLORS.length];
+
+      const item = document.createElement('div');
+      item.className = 'split-item';
+      item.innerHTML = `
+        <div class="split-avatar" style="background:${c.bg};color:${c.color}">${initials(p.name)}</div>
+        <span class="split-name">${p.name || 'Person '+(i+1)}</span>
+        <div class="bar-wrap"><div class="bar" style="width:${barW}%;background:${barColor}"></div></div>
+        <span class="split-amount">${fmt(share)}</span>
+      `;
+      splitList.appendChild(item);
+    });
+  }
+
+  // Bill input
+  document.getElementById('billAmount').addEventListener('input', updateResults);
+
+  // Tip buttons
+  document.querySelectorAll('.tip-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const val = this.dataset.tip;
+      const wrap = document.getElementById('customTipWrap');
+      if (val === 'custom') {
+        wrap.classList.add('show');
+      } else {
+        wrap.classList.remove('show');
+        tipPct = parseFloat(val) || 0;
+        updateResults();
+      }
+    });
+  });
+
+  document.getElementById('customTip').addEventListener('input', function () {
+    tipPct = parseFloat(this.value) || 0;
+    updateResults();
+  });
+
+  // Init
+  render();
+</script>
+</body>
+</html>
